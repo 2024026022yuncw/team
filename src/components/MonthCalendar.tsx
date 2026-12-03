@@ -4,6 +4,18 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { addMonths, formatMonth, monthGrid, toDateKey, todayKey, WEEKDAYS } from '@/lib/date';
 import { colors } from '@/lib/theme';
 
+const diary = {
+  paper: '#FAF6EE',
+  paperDeep: '#F2EBD9',
+  line: '#E3DAC7',
+  ink: '#3A3128',
+  inkSub: '#7D6F5D',
+  accent: '#6E7F63', // 세이지 그린 포인트
+  stamp: '#C96A52', // 테라코타 스탬프(오늘/일요일 강조)
+  saturday: '#5A7696',
+  selectedInk: '#FFFDF9',
+};
+
 type Props = {
   month: Date;
   onMonthChange: (m: Date) => void;
@@ -22,14 +34,29 @@ export function MonthCalendar({ month, onMonthChange, selected, onSelect, dots, 
   const selectedSet = new Set(Array.isArray(selected) ? selected : [selected]);
 
   return (
-    <View>
+    <View style={s.sheet}>
       <View style={s.header}>
-        <Pressable onPress={() => onMonthChange(addMonths(month, -1))} hitSlop={12} accessibilityLabel="이전 달">
-          <Ionicons name="chevron-back" size={22} color={colors.text} />
+        <Pressable
+          onPress={() => onMonthChange(addMonths(month, -1))}
+          hitSlop={12}
+          style={s.navBtn}
+          accessibilityLabel="이전 달"
+        >
+          <Ionicons name="chevron-back" size={20} color={diary.ink} />
         </Pressable>
-        <Text style={s.monthText}>{formatMonth(month)}</Text>
-        <Pressable onPress={() => onMonthChange(addMonths(month, 1))} hitSlop={12} accessibilityLabel="다음 달">
-          <Ionicons name="chevron-forward" size={22} color={colors.text} />
+
+        <View style={s.titleWrap}>
+          <Text style={s.eyebrow}>MONTHLY PLANNER</Text>
+          <Text style={s.monthText}>{formatMonth(month)}</Text>
+        </View>
+
+        <Pressable
+          onPress={() => onMonthChange(addMonths(month, 1))}
+          hitSlop={12}
+          style={s.navBtn}
+          accessibilityLabel="다음 달"
+        >
+          <Ionicons name="chevron-forward" size={20} color={diary.ink} />
         </Pressable>
       </View>
 
@@ -37,7 +64,11 @@ export function MonthCalendar({ month, onMonthChange, selected, onSelect, dots, 
         {WEEKDAYS.map((w, i) => (
           <Text
             key={w}
-            style={[s.weekday, i === 0 && { color: colors.sunday }, i === 6 && { color: colors.saturday }]}
+            style={[
+              s.weekday,
+              i === 0 && { color: colors.sunday ?? diary.stamp },
+              i === 6 && { color: colors.saturday ?? diary.saturday },
+            ]}
           >
             {w}
           </Text>
@@ -53,6 +84,7 @@ export function MonthCalendar({ month, onMonthChange, selected, onSelect, dots, 
           const disabled = disablePast && key < today;
           const dayColors = dots?.[key] ?? [];
           const dow = d.getDay();
+
           return (
             <Pressable
               key={key}
@@ -62,15 +94,22 @@ export function MonthCalendar({ month, onMonthChange, selected, onSelect, dots, 
               accessibilityLabel={key}
               accessibilityState={{ selected: isSelected, disabled }}
             >
-              <View style={[s.dayCircle, isSelected && s.selected, !isSelected && isToday && s.today]}>
+              <View
+                style={[
+                  s.dayCircle,
+                  !isSelected && isToday && s.today,
+                  isSelected && s.selected,
+                ]}
+              >
                 <Text
                   style={[
                     s.dayText,
-                    dow === 0 && { color: colors.sunday },
-                    dow === 6 && { color: colors.saturday },
-                    !inMonth && { opacity: 0.3 },
+                    dow === 0 && { color: colors.sunday ?? diary.stamp },
+                    dow === 6 && { color: colors.saturday ?? diary.saturday },
+                    !inMonth && { opacity: 0.32 },
                     disabled && { opacity: 0.25 },
-                    isSelected && { color: '#fff', fontWeight: '700' },
+                    !isSelected && isToday && { color: diary.stamp, fontWeight: '700' },
+                    isSelected && { color: diary.selectedInk, fontWeight: '700' },
                   ]}
                 >
                   {d.getDate()}
@@ -78,7 +117,7 @@ export function MonthCalendar({ month, onMonthChange, selected, onSelect, dots, 
               </View>
               <View style={s.dots}>
                 {dayColors.slice(0, 3).map((c, i) => (
-                  <View key={i} style={[s.dot, { backgroundColor: c }]} />
+                  <View key={i} style={[s.dot, { backgroundColor: c || diary.accent }]} />
                 ))}
               </View>
             </Pressable>
@@ -90,16 +129,102 @@ export function MonthCalendar({ month, onMonthChange, selected, onSelect, dots, 
 }
 
 const s = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 8 },
-  monthText: { fontSize: 17, fontWeight: '700', color: colors.text },
-  week: { flexDirection: 'row', marginTop: 4 },
-  weekday: { flex: 1, textAlign: 'center', fontSize: 12, color: colors.textSub, paddingVertical: 4 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap' },
-  cell: { width: `${100 / 7}%`, alignItems: 'center', paddingVertical: 3 },
-  dayCircle: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
-  selected: { backgroundColor: colors.primary },
-  today: { borderWidth: 1.5, borderColor: colors.primary },
-  dayText: { fontSize: 15, color: colors.text },
-  dots: { flexDirection: 'row', height: 6, gap: 2, marginTop: 1 },
-  dot: { width: 5, height: 5, borderRadius: 3 },
+  sheet: {
+    backgroundColor: diary.paper,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: diary.line,
+    paddingHorizontal: 10,
+    paddingTop: 10,
+    paddingBottom: 12,
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 6,
+    paddingHorizontal: 4,
+    borderBottomWidth: 1,
+    borderBottomColor: diary.paperDeep,
+  },
+  navBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: diary.paperDeep,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  titleWrap: {
+    alignItems: 'center',
+  },
+  eyebrow: {
+    fontSize: 10,
+    letterSpacing: 1.4,
+    color: diary.inkSub,
+    fontWeight: '600',
+  },
+  monthText: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: colors.text ?? diary.ink,
+    marginTop: 1,
+  },
+  week: {
+    flexDirection: 'row',
+    marginTop: 6,
+    paddingBottom: 4,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: diary.line,
+  },
+  weekday: {
+    flex: 1,
+    textAlign: 'center',
+    fontSize: 12,
+    fontWeight: '600',
+    color: colors.textSub ?? diary.inkSub,
+    paddingVertical: 4,
+  },
+  grid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    marginTop: 4,
+  },
+  cell: {
+    width: `${100 / 7}%`,
+    alignItems: 'center',
+    paddingVertical: 4,
+  },
+  dayCircle: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  selected: {
+    backgroundColor: colors.primary ?? diary.accent,
+  },
+  today: {
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+    borderColor: diary.stamp,
+    backgroundColor: '#FDF1EC',
+  },
+  dayText: {
+    fontSize: 14.5,
+    color: colors.text ?? diary.ink,
+  },
+  dots: {
+    flexDirection: 'row',
+    height: 6,
+    gap: 2.5,
+    marginTop: 2,
+    alignItems: 'center',
+  },
+  dot: {
+    width: 5,
+    height: 5,
+    borderRadius: 2.5,
+  },
 });

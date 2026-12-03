@@ -18,7 +18,7 @@ begin
     raise exception 'role, user_id, team_id 는 변경할 수 없습니다';
   end if;
   return new;
-end;
+end;Get-ChildItem -Recurse -Include *.html,*.css,*.js,*.sql,*.json,*.md | Where-Object { $_.FullName -notmatch '\\(node_modules|\.git)\\' } | ForEach-Object { "=== $($_.FullName) ==="; Get-Content $_.FullName } | Out-File
 $$;
 
 -- ---------------------------------------------------------------------

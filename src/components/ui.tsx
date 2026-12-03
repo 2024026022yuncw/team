@@ -15,6 +15,19 @@ import {
 
 import { colorFor, colors, radius, space } from '@/lib/theme';
 
+const diary = {
+  bg: '#F5EFE2',
+  paper: '#FAF6EE',
+  paperDeep: '#EFE7D6',
+  line: '#DFD4BE',
+  ink: '#3A3128',
+  inkSub: '#756756',
+  inkMuted: '#9B8C78',
+  accent: '#6E7F63', // 세이지 그린
+  stamp: '#C96A52', // 테라코타 스탬프
+  inkLight: '#FFFDF9',
+};
+
 export type IconName = ComponentProps<typeof Ionicons>['name'];
 
 // ------------------------------------------------------------------ Button
@@ -30,11 +43,13 @@ type ButtonProps = {
 };
 
 export function Button({ title, onPress, variant = 'primary', loading, disabled, icon, style, small }: ButtonProps) {
+  const primaryBg = colors.primary ?? diary.accent;
+  const dangerFg = colors.danger ?? diary.stamp;
   const palette = {
-    primary: { bg: colors.primary, fg: '#fff', border: colors.primary },
-    secondary: { bg: colors.card, fg: colors.text, border: colors.border },
-    danger: { bg: colors.card, fg: colors.danger, border: colors.danger },
-    ghost: { bg: 'transparent', fg: colors.primary, border: 'transparent' },
+    primary: { bg: primaryBg, fg: diary.inkLight, border: primaryBg },
+    secondary: { bg: diary.paper, fg: diary.ink, border: diary.line },
+    danger: { bg: diary.paper, fg: dangerFg, border: dangerFg },
+    ghost: { bg: 'transparent', fg: primaryBg, border: 'transparent' },
   }[variant];
   const inactive = disabled || loading;
   return (
@@ -45,7 +60,7 @@ export function Button({ title, onPress, variant = 'primary', loading, disabled,
       style={({ pressed }) => [
         styles.button,
         small && styles.buttonSmall,
-        { backgroundColor: palette.bg, borderColor: palette.border, opacity: inactive ? 0.5 : pressed ? 0.8 : 1 },
+        { backgroundColor: palette.bg, borderColor: palette.border, opacity: inactive ? 0.5 : pressed ? 0.82 : 1 },
         style,
       ]}
     >
@@ -75,7 +90,7 @@ export function Input({ ref, ...props }: TextInputProps & { ref?: Ref<TextInputI
   return (
     <TextInput
       ref={ref}
-      placeholderTextColor={colors.textMuted}
+      placeholderTextColor={diary.inkMuted}
       {...props}
       style={[styles.input, props.multiline && { minHeight: 96, textAlignVertical: 'top' }, props.style]}
     />
@@ -94,7 +109,7 @@ export function Card({
 }) {
   if (onPress) {
     return (
-      <Pressable onPress={onPress} style={({ pressed }) => [styles.card, pressed && { opacity: 0.85 }, style]}>
+      <Pressable onPress={onPress} style={({ pressed }) => [styles.card, pressed && { opacity: 0.86 }, style]}>
         {children}
       </Pressable>
     );
@@ -113,9 +128,13 @@ export function Avatar({ id, name, size = 32 }: { id: string | null | undefined;
         backgroundColor: colorFor(id),
         alignItems: 'center',
         justifyContent: 'center',
+        borderWidth: 1.5,
+        borderColor: diary.inkLight,
       }}
     >
-      <Text style={{ color: '#fff', fontWeight: '700', fontSize: size * 0.42 }}>{(name || '?').slice(0, 1)}</Text>
+      <Text style={{ color: diary.inkLight, fontWeight: '700', fontSize: size * 0.42 }}>
+        {(name || '?').slice(0, 1)}
+      </Text>
     </View>
   );
 }
@@ -124,7 +143,7 @@ export function Avatar({ id, name, size = 32 }: { id: string | null | undefined;
 export function EmptyState({ icon, title, hint }: { icon: IconName; title: string; hint?: string }) {
   return (
     <View style={styles.empty}>
-      <Ionicons name={icon} size={40} color={colors.textMuted} />
+      <Ionicons name={icon} size={38} color={diary.inkMuted} />
       <Text style={styles.emptyTitle}>{title}</Text>
       {hint ? <Text style={styles.emptyHint}>{hint}</Text> : null}
     </View>
@@ -134,7 +153,7 @@ export function EmptyState({ icon, title, hint }: { icon: IconName; title: strin
 export function Loading() {
   return (
     <View style={styles.empty}>
-      <ActivityIndicator color={colors.primary} />
+      <ActivityIndicator color={colors.primary ?? diary.accent} />
     </View>
   );
 }
@@ -191,7 +210,7 @@ export function Chip({
   label,
   active,
   onPress,
-  color = colors.primary,
+  color = colors.primary ?? diary.accent,
 }: {
   label: string;
   active?: boolean;
@@ -201,17 +220,26 @@ export function Chip({
   return (
     <Pressable
       onPress={onPress}
-      style={[styles.chip, active ? { backgroundColor: color, borderColor: color } : { borderColor: colors.border }]}
+      style={[
+        styles.chip,
+        active
+          ? { backgroundColor: color, borderColor: color }
+          : { backgroundColor: diary.paper, borderColor: diary.line },
+      ]}
     >
-      <Text style={{ color: active ? '#fff' : colors.text, fontSize: 13, fontWeight: '600' }}>{label}</Text>
+      <Text style={{ color: active ? diary.inkLight : diary.ink, fontSize: 13, fontWeight: '600' }}>{label}</Text>
     </Pressable>
   );
 }
 
 export function Fab({ onPress, icon = 'add' }: { onPress: () => void; icon?: IconName }) {
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => [styles.fab, pressed && { opacity: 0.85 }]} accessibilityLabel="추가">
-      <Ionicons name={icon} size={28} color="#fff" />
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => [styles.fab, pressed && { opacity: 0.85 }]}
+      accessibilityLabel="추가"
+    >
+      <Ionicons name={icon} size={28} color={diary.inkLight} />
     </Pressable>
   );
 }
@@ -228,49 +256,59 @@ export const styles = StyleSheet.create({
   },
   buttonSmall: { height: 36, paddingHorizontal: space.md, borderRadius: radius.sm },
   buttonText: { fontSize: 16, fontWeight: '600' },
-  label: { fontSize: 14, fontWeight: '600', color: colors.textSub, marginBottom: 6 },
+  label: { fontSize: 13.5, fontWeight: '700', color: diary.inkSub, marginBottom: 6, letterSpacing: 0.2 },
   input: {
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: diary.line,
     borderRadius: radius.md,
     paddingHorizontal: space.md,
     paddingVertical: 12,
     fontSize: 16,
-    color: colors.text,
-    backgroundColor: colors.card,
+    color: diary.ink,
+    backgroundColor: diary.paper,
   },
   card: {
-    backgroundColor: colors.card,
+    backgroundColor: diary.paper,
     borderRadius: radius.lg,
     padding: space.lg,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: diary.line,
     marginBottom: space.md,
   },
   empty: { alignItems: 'center', justifyContent: 'center', paddingVertical: 48, gap: 8 },
-  emptyTitle: { fontSize: 16, fontWeight: '600', color: colors.textSub },
-  emptyHint: { fontSize: 14, color: colors.textMuted, textAlign: 'center', paddingHorizontal: 24 },
-  sectionTitle: { fontSize: 17, fontWeight: '700', color: colors.text },
+  emptyTitle: { fontSize: 16, fontWeight: '600', color: diary.inkSub },
+  emptyHint: { fontSize: 14, color: diary.inkMuted, textAlign: 'center', paddingHorizontal: 24 },
+  sectionTitle: { fontSize: 17, fontWeight: '700', color: diary.ink },
   segmented: {
     flexDirection: 'row',
-    backgroundColor: '#F3F4F6',
+    backgroundColor: diary.paperDeep,
     borderRadius: radius.md,
     padding: 4,
+    borderWidth: 1,
+    borderColor: diary.line,
   },
   segment: { flex: 1, paddingVertical: 8, borderRadius: radius.sm, alignItems: 'center' },
-  segmentActive: { backgroundColor: colors.card, shadowColor: '#000', shadowOpacity: 0.08, shadowRadius: 4, elevation: 1 },
-  segmentText: { fontSize: 14, color: colors.textSub, fontWeight: '600' },
-  segmentTextActive: { color: colors.primary },
+  segmentActive: {
+    backgroundColor: diary.paper,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: diary.line,
+    shadowColor: diary.ink,
+    shadowOpacity: 0.08,
+    shadowRadius: 3,
+    elevation: 1,
+  },
+  segmentText: { fontSize: 14, color: diary.inkSub, fontWeight: '600' },
+  segmentTextActive: { color: colors.primary ?? diary.accent, fontWeight: '700' },
   badge: {
     minWidth: 18,
     height: 18,
     borderRadius: 9,
     paddingHorizontal: 5,
-    backgroundColor: colors.danger,
+    backgroundColor: colors.danger ?? diary.stamp,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  badgeText: { color: '#fff', fontSize: 11, fontWeight: '800' },
+  badgeText: { color: diary.inkLight, fontSize: 11, fontWeight: '800' },
   chip: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, borderWidth: 1, marginRight: 8, marginBottom: 8 },
   fab: {
     position: 'absolute',
@@ -279,18 +317,20 @@ export const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 28,
-    backgroundColor: colors.primary,
+    backgroundColor: colors.primary ?? diary.accent,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#000',
-    shadowOpacity: 0.2,
+    borderWidth: 1.5,
+    borderColor: diary.inkLight,
+    shadowColor: diary.ink,
+    shadowOpacity: 0.22,
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 4 },
     elevation: 4,
   },
-  screen: { flex: 1, backgroundColor: colors.bg },
+  screen: { flex: 1, backgroundColor: diary.bg },
   content: { padding: space.lg, paddingBottom: 120 },
-  title: { fontSize: 18, fontWeight: '700', color: colors.text },
-  sub: { fontSize: 14, color: colors.textSub },
-  muted: { fontSize: 13, color: colors.textMuted },
+  title: { fontSize: 18, fontWeight: '700', color: diary.ink },
+  sub: { fontSize: 14, color: diary.inkSub },
+  muted: { fontSize: 13, color: diary.inkMuted },
 });
