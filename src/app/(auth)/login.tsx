@@ -106,7 +106,8 @@ export default function LoginScreen() {
             >
               <Ionicons name="people" size={38} color="#fff" />
             </View>
-            <Text style={{ fontSize: 26, fontWeight: '800', color: colors.text }}>팀플캘린더</Text>
+         <Text style={{ fontSize: 26, fontWeight: '800', color: colors.text }}>팀플 캘린더</Text>
+         <Text style={[styles.sub, { marginTop: 2 }]}>팀플 모임</Text>
             <Text style={[styles.sub, { marginTop: 6 }]}>일정 공유부터 역할 분담까지 한 곳에서</Text>
           </View>
 
