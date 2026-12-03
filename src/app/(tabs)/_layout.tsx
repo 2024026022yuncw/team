@@ -1,87 +1,136 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
-import { Tabs, useRouter } from 'expo-router';
-import { Pressable, Text, View } from 'react-native';
+import { Stack, useGlobalSearchParams, usePathname, useRouter, useSegments } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { useEffect, useRef } from 'react';
+import { Platform, ScrollView, Text, View } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { NotificationBell } from '@/components/NotificationList';
-
+import { Loading, styles } from '@/components/ui';
+import { addingAccountFrom, finishAddingAccount } from '@/lib/accounts';
+import { AuthProvider, useAuth } from '@/lib/auth';
+import { NotificationsProvider } from '@/lib/notifications';
+import { isSupabaseConfigured } from '@/lib/supabase';
 import { colors } from '@/lib/theme';
+import { recordTodayVisit } from '@/lib/visits';
 
-/** 모든 하단 탭 화면 오른쪽 위에 항상 보이는 AI 비서 버튼 */
-function AssistantButton() {
+function AuthGate() {
+  const { session, loading } = useAuth();
+  const segments = useSegments();
   const router = useRouter();
+  const pathname = usePathname();
+  const params = useGlobalSearchParams();
+  const pendingPath = useRef<string | null>(null);
+  const recordedSessionId = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (loading) return;
+    const inAuth = segments[0] === '(auth)';
+    if (!session && !inAuth) {
+      recordedSessionId.current = null;
+      if (pathname && pathname !== '/') {
+        const query = new URLSearchParams(
+          Object.entries(params).flatMap(([k, v]) => (typeof v === 'string' && !pathname.includes(v) ? [[k, v]] : [])),
+        ).toString();
+        pendingPath.current = query ? `${pathname}?${query}` : pathname;
+      }
+      router.replace('/login');
+    } else if (session && inAuth) {
+      if (addingAccountFrom() === session.user.id) return;
+      finishAddingAccount();
+      router.replace('/');
+      const next = pendingPath.current;
+      pendingPath.current = null;
+      if (next) setTimeout(() => router.push(next as never), 0);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session, loading, segments]);
+
+ useEffect(() => {
+    if (loading || !session) return;
+    const visitKey = `${session.user.id}:${session.access_token ?? 'active'}`;
+    if (recordedSessionId.current === visitKey) return;
+    recordedSessionId.current = visitKey;
+    recordTodayVisit({
+      userId: session.user.id,
+      isAnonymous: Boolean(session.user.is_anonymous),
+    recordTodayVisit({
+      userId: session.user.id,
+      isAnonymous: Boolean(session.user.is_anonymous),
+    }).catch((err) => {
+      console.error('[AuthGate recordTodayVisit failed]', err);
+    });
+  }, [session, loading]);
+
+  if (loading) {
+    return (
+      <View style={[styles.screen, { justifyContent: 'center' }]}>
+        <Loading />
+      </View>
+    );
+  }
+
   return (
-    <Pressable
-      onPress={() => router.push('/assistant')}
-      accessibilityLabel="AI 비서 열기"
-      style={({ pressed }) => ({
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 4,
-        backgroundColor: colors.primary,
-        paddingHorizontal: 12,
-        paddingVertical: 7,
-        borderRadius: 999,
-        marginRight: 12,
-        opacity: pressed ? 0.85 : 1,
-      })}
+    <Stack
+      screenOptions={{
+        headerTintColor: colors.text,
+        headerTitleStyle: { fontWeight: '700' },
+        headerBackButtonDisplayMode: 'minimal',
+        contentStyle: { backgroundColor: colors.bg },
+      }}
     >
-      <Text style={{ fontSize: 15 }}>🤖</Text>
-      <Text style={{ color: '#fff', fontWeight: '700', fontSize: 14 }}>AI 비서</Text>
-    </Pressable>
+      <Stack.Screen name="(auth)" options={{ headerShown: false }} />
+      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+      <Stack.Screen name="team/create" options={{ title: '새 팀 만들기', presentation: 'modal' }} />
+      <Stack.Screen name="team/join" options={{ title: '초대 코드로 참여', presentation: 'modal' }} />
+      <Stack.Screen name="team/friend-teams" options={{ title: '💛 친구 팀에 참여', presentation: 'modal' }} />
+      <Stack.Screen name="team/[id]" options={{ headerShown: false }} />
+      <Stack.Screen name="timetable-edit" options={{ title: '시간표', presentation: 'modal' }} />
+      <Stack.Screen name="timetable-import" options={{ title: '이미지로 불러오기' }} />
+      <Stack.Screen name="assistant" options={{ title: '🤖 AI 비서' }} />
+      <Stack.Screen name="notifications" options={{ title: '🔔 알림' }} />
+    </Stack>
   );
 }
 
-export default function TabLayout() {
+function SetupNeeded() {
   return (
-    <Tabs
-      screenOptions={{
-        tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: colors.textMuted,
-        headerTitleStyle: { fontWeight: '700' },
-        headerRight: () => (
-          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-            <NotificationBell />
-            <AssistantButton />
-          </View>
-        ),
-        sceneStyle: { backgroundColor: colors.bg },
-      }}
-    >
-      <Tabs.Screen
-        name="index"
-        options={{
-          title: '내 팀',
-          tabBarIcon: ({ color, size }) => <Ionicons name="people" size={size} color={color as string} />,
-        }}
-      />
-      <Tabs.Screen
-        name="timetable"
-        options={{
-          title: '시간표',
-          tabBarIcon: ({ color, size }) => <Ionicons name="grid" size={size} color={color as string} />,
-        }}
-      />
-      <Tabs.Screen
-        name="diary"
-        options={{
-          title: '다이어리',
-          tabBarIcon: ({ color, size }) => <Ionicons name="book" size={size} color={color as string} />,
-        }}
-      />
-      <Tabs.Screen
-        name="friends"
-        options={{
-          title: '친구',
-          tabBarIcon: ({ color, size }) => <Ionicons name="heart" size={size} color={color as string} />,
-        }}
-      />
-      <Tabs.Screen
-        name="profile"
-        options={{
-          title: '내 정보',
-          tabBarIcon: ({ color, size }) => <Ionicons name="person-circle" size={size} color={color as string} />,
-        }}
-      />
-    </Tabs>
+    <ScrollView contentContainerStyle={{ padding: 24, paddingTop: 80 }}>
+      <Text style={{ fontSize: 22, fontWeight: '700', marginBottom: 12 }}>Supabase 설정이 필요해요</Text>
+      <Text style={{ fontSize: 15, lineHeight: 22, color: colors.textSub }}>
+        프로젝트 루트에 .env.local 파일을 만들고 아래 두 값을 넣은 뒤 개발 서버를 다시 시작하세요.{'\n\n'}
+        EXPO_PUBLIC_SUPABASE_URL=...{'\n'}
+        EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=...{'\n\n'}
+        자세한 방법은 README.md 를 참고하세요.
+      </Text>
+    </ScrollView>
+  );
+}
+
+const webFrame = {
+  flex: 1,
+  width: '100%',
+  maxWidth: 520,
+  alignSelf: 'center',
+  backgroundColor: colors.bg,
+  borderLeftWidth: 1,
+  borderRightWidth: 1,
+  borderColor: colors.border,
+} as const;
+
+export default function RootLayout() {
+  return (
+    <SafeAreaProvider>
+      <StatusBar style="dark" />
+      <View style={Platform.OS === 'web' ? webFrame : { flex: 1 }}>
+        {isSupabaseConfigured ? (
+          <AuthProvider>
+            <NotificationsProvider>
+              <AuthGate />
+            </NotificationsProvider>
+          </AuthProvider>
+        ) : (
+          <SetupNeeded />
+        )}
+      </View>
+    </SafeAreaProvider>
   );
 }
