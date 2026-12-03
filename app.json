@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "팀플모임",
+    "name": "팀플 캘린더",
     "slug": "team-meetup",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -21,8 +21,8 @@
     "web": {
       "favicon": "./assets/favicon.png",
       "output": "single",
-      "name": "팀플모임",
-      "shortName": "팀플모임",
+      "name": "팀플 캘린더",
+      "shortName": "팀플 캘린더",
       "themeColor": "#4F46E5",
       "backgroundColor": "#F9FAFB",
       "lang": "ko"
