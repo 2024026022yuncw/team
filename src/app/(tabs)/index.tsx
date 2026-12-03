@@ -144,7 +144,7 @@ export default function TeamsScreen() {
               </View>
               <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8, marginTop: 8 }}>
                 <Text style={{ fontSize: 24, fontWeight: '800', color: colors.primary }}>오늘 {todayCount}회</Text>
-                <Text style={styles.muted}>고유 방문자 기준 · 전체 기기 합산</Text>
+                <Text style={styles.muted}>게스트·회원 일 1회 누적 기록</Text>
               </View>
               <View
                 style={{

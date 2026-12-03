@@ -47,7 +47,7 @@ export function getTodayKey(offsetDays = 0): string {
   return `${year}-${month}-${day}`;
 }
 
-async function getOrCreateLocalVisitorId(): Promise<string> {
+async function getOrCreateDeviceVisitorId(): Promise<string> {
   const storage = getStorage();
   const existing = await storage.getItem(VISITOR_ID_KEY);
   if (existing && existing.trim().length > 0) return existing;
@@ -75,7 +75,7 @@ async function readLocalVisitMap(): Promise<VisitMap> {
   }
 }
 
-async function recordLocalFallback(today: string, visitorKey: string): Promise<void> {
+async function recordLocalOncePerDay(today: string, visitorKey: string): Promise<void> {
   const storage = getStorage();
   const map = await readLocalVisitMap();
   const set = new Set(map[today] ?? []);
@@ -89,11 +89,12 @@ export async function recordTodayVisit(options?: {
   isAnonymous?: boolean;
 }): Promise<void> {
   const today = getTodayKey();
-  const localVisitorId = await getOrCreateLocalVisitorId();
-  const visitorKey = options?.userId ? `user:${options.userId}` : localVisitorId;
-  const isAnonymous = Boolean(options?.isAnonymous || !options?.userId);
+  const deviceVisitorId = await getOrCreateDeviceVisitorId();
+  const trimmedUserId = options?.userId?.trim();
+  const isAnonymous = Boolean(options?.isAnonymous || !trimmedUserId);
+  const visitorKey = trimmedUserId && !isAnonymous ? `user:${trimmedUserId}` : deviceVisitorId;
 
-  await recordLocalFallback(today, visitorKey);
+  await recordLocalOncePerDay(today, visitorKey);
 
   const { error } = await supabase
     .from('daily_visit_logs')
