@@ -300,6 +300,3 @@ export default function TeamsScreen() {
     </View>
   );
 }
-git add src/app/_layout.tsx "src/app/(tabs)/index.tsx"
-git commit -m "Add visit tracking call and home stats card"
-git push
