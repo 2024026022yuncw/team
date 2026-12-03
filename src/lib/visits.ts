@@ -108,6 +108,7 @@ export async function recordTodayVisit(options?: {
     );
 
   if (error) {
+    console.error('[recordTodayVisit supabase error]', error);
     throw error;
   }
 }
