@@ -1,7 +1,7 @@
 import { supabase } from '@/lib/supabase';
 
 const STORAGE_KEY = 'team_meetup_unique_visits_v1';
-const GUEST_ID_KEY = 'team_meetup_guest_id_v1';
+const SESSION_GUEST_ID_KEY = 'team_meetup_session_guest_id_v1';
 
 type VisitMap = Record<string, string[]>;
 
@@ -11,36 +11,43 @@ export type VisitSummaryStats = {
 };
 
 const memoryStorage: Record<string, string> = {};
+let activeGuestKey: string | null = null;
+let lastTrackedIdentity: string | null = null;
 
-function getStorage() {
+function getSessionStorage(): Storage | null {
+  const win = (globalThis as unknown as { window?: { sessionStorage?: Storage } }).window;
+  return win?.sessionStorage ?? null;
+}
+
+function getLocalStorage(): Storage | null {
   const win = (globalThis as unknown as { window?: { localStorage?: Storage } }).window;
-  if (win?.localStorage) {
-    return {
-      async getItem(key: string): Promise<string | null> {
-        try {
-          return win.localStorage!.getItem(key);
-        } catch {
-          return memoryStorage[key] ?? null;
-        }
-      },
-      async setItem(key: string, value: string): Promise<void> {
-        try {
-          win.localStorage!.setItem(key, value);
-        } catch {
-          memoryStorage[key] = value;
-        }
-      },
-    };
-  }
+  return win?.localStorage ?? null;
+}
 
-  return {
-    async getItem(key: string): Promise<string | null> {
+function readLocalStore(key: string): string | null {
+  const local = getLocalStorage();
+  if (local) {
+    try {
+      return local.getItem(key);
+    } catch {
       return memoryStorage[key] ?? null;
-    },
-    async setItem(key: string, value: string): Promise<void> {
+    }
+  }
+  return memoryStorage[key] ?? null;
+}
+
+function writeLocalStore(key: string, value: string): void {
+  const local = getLocalStorage();
+  if (local) {
+    try {
+      local.setItem(key, value);
+      return;
+    } catch {
       memoryStorage[key] = value;
-    },
-  };
+      return;
+    }
+  }
+  memoryStorage[key] = value;
 }
 
 export function getTodayKey(offsetDays = 0): string {
@@ -52,18 +59,50 @@ export function getTodayKey(offsetDays = 0): string {
   return `${year}-${month}-${day}`;
 }
 
-async function getOrCreateGuestKey(): Promise<string> {
-  const storage = getStorage();
-  const existing = await storage.getItem(GUEST_ID_KEY);
-  if (existing && existing.trim().length > 0) return existing;
-  const generated = `guest-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
-  await storage.setItem(GUEST_ID_KEY, generated);
-  return generated;
+function generateGuestKey(): string {
+  return `guest-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
-async function readLocalVisitMap(): Promise<VisitMap> {
-  const storage = getStorage();
-  const raw = await storage.getItem(STORAGE_KEY);
+function getOrCreateGuestSessionKey(): string {
+  const sessionStore = getSessionStorage();
+  if (activeGuestKey) return activeGuestKey;
+
+  if (sessionStore) {
+    try {
+      const existing = sessionStore.getItem(SESSION_GUEST_ID_KEY);
+      if (existing && existing.trim().length > 0) {
+        activeGuestKey = existing;
+        return existing;
+      }
+      const created = generateGuestKey();
+      sessionStore.setItem(SESSION_GUEST_ID_KEY, created);
+      activeGuestKey = created;
+      return created;
+    } catch {
+      // sessionStorage 접근 불가 시 메모리 값 사용
+    }
+  }
+
+  const created = generateGuestKey();
+  activeGuestKey = created;
+  return created;
+}
+
+export function resetGuestVisitSession(): void {
+  activeGuestKey = null;
+  lastTrackedIdentity = null;
+  const sessionStore = getSessionStorage();
+  if (sessionStore) {
+    try {
+      sessionStore.removeItem(SESSION_GUEST_ID_KEY);
+    } catch {
+      // 무시
+    }
+  }
+}
+
+function readLocalVisitMap(): VisitMap {
+  const raw = readLocalStore(STORAGE_KEY);
   if (!raw) return {};
   try {
     const parsed = JSON.parse(raw) as unknown;
@@ -80,13 +119,12 @@ async function readLocalVisitMap(): Promise<VisitMap> {
   }
 }
 
-async function recordLocalOncePerDay(today: string, visitorKey: string): Promise<void> {
-  const storage = getStorage();
-  const map = await readLocalVisitMap();
+function recordLocalOncePerDay(today: string, visitorKey: string): void {
+  const map = readLocalVisitMap();
   const set = new Set(map[today] ?? []);
   set.add(visitorKey);
   map[today] = Array.from(set);
-  await storage.setItem(STORAGE_KEY, JSON.stringify(map));
+  writeLocalStore(STORAGE_KEY, JSON.stringify(map));
 }
 
 export async function recordTodayVisit(options?: {
@@ -96,9 +134,29 @@ export async function recordTodayVisit(options?: {
   const today = getTodayKey();
   const trimmedUserId = options?.userId?.trim();
   const isGuest = Boolean(options?.isAnonymous || !trimmedUserId);
-  const visitorKey = isGuest ? await getOrCreateGuestKey() : `user:${trimmedUserId}`;
 
-  await recordLocalOncePerDay(today, visitorKey);
+  // 회원 계정에서 로그아웃해 게스트로 돌아올 때 새 게스트 키를 발급하도록 초기화
+  if (!isGuest && trimmedUserId) {
+    activeGuestKey = null;
+    const sessionStore = getSessionStorage();
+    if (sessionStore) {
+      try {
+        sessionStore.removeItem(SESSION_GUEST_ID_KEY);
+      } catch {
+        // 무시
+      }
+    }
+  }
+
+  const visitorKey = isGuest ? getOrCreateGuestSessionKey() : `user:${trimmedUserId}`;
+  const identityToken = `${today}:${visitorKey}`;
+
+  if (lastTrackedIdentity === identityToken) {
+    return;
+  }
+  lastTrackedIdentity = identityToken;
+
+  recordLocalOncePerDay(today, visitorKey);
 
   const { error } = await supabase
     .from('daily_visit_logs')
@@ -112,6 +170,7 @@ export async function recordTodayVisit(options?: {
     );
 
   if (error) {
+    lastTrackedIdentity = null;
     console.error('[recordTodayVisit supabase error]', error);
     throw error;
   }
@@ -142,7 +201,7 @@ export async function getRecentVisits(days = 7): Promise<{ date: string; count: 
     return items;
   }
 
-  const localMap = await readLocalVisitMap();
+  const localMap = readLocalVisitMap();
   const items: { date: string; count: number }[] = [];
   for (let i = safeDays - 1; i >= 0; i -= 1) {
     const date = getTodayKey(-i);
@@ -167,7 +226,7 @@ export async function getVisitSummaryStats(): Promise<VisitSummaryStats> {
     };
   }
 
-  const localMap = await readLocalVisitMap();
+  const localMap = readLocalVisitMap();
   let totalVisitLogs = 0;
   const uniqueSet = new Set<string>();
   for (const keys of Object.values(localMap)) {
