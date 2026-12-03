@@ -163,7 +163,7 @@ export default function TeamsScreen() {
                       paddingVertical: 6,
                     })}
                   >
-                    <Text style={{ color: colors.ink, fontSize: 13, fontWeight: '600' }}>💬 {q}</Text>
+                    <Text style={{ color: colors.text, fontSize: 13, fontWeight: '600' }}>💬 {q}</Text>
                   </Pressable>
                 ))}
               </View>
