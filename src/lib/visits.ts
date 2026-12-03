@@ -1,7 +1,7 @@
 import { supabase } from '@/lib/supabase';
 
 const STORAGE_KEY = 'team_meetup_unique_visits_v1';
-const VISITOR_ID_KEY = 'team_meetup_visitor_id_v1';
+const GUEST_ID_KEY = 'team_meetup_guest_id_v1';
 
 type VisitMap = Record<string, string[]>;
 
@@ -47,12 +47,12 @@ export function getTodayKey(offsetDays = 0): string {
   return `${year}-${month}-${day}`;
 }
 
-async function getOrCreateDeviceVisitorId(): Promise<string> {
+async function getOrCreateGuestKey(): Promise<string> {
   const storage = getStorage();
-  const existing = await storage.getItem(VISITOR_ID_KEY);
+  const existing = await storage.getItem(GUEST_ID_KEY);
   if (existing && existing.trim().length > 0) return existing;
-  const generated = `anon-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
-  await storage.setItem(VISITOR_ID_KEY, generated);
+  const generated = `guest-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+  await storage.setItem(GUEST_ID_KEY, generated);
   return generated;
 }
 
@@ -66,7 +66,7 @@ async function readLocalVisitMap(): Promise<VisitMap> {
     const result: VisitMap = {};
     for (const [dateKey, ids] of Object.entries(parsed)) {
       if (typeof dateKey === 'string' && Array.isArray(ids)) {
-        result[dateKey] = ids.filter((id): id is string => typeof id === 'string');
+        result[dateKey] = ids.filter((id): id is string => typeof id is 'string');
       }
     }
     return result;
@@ -89,10 +89,9 @@ export async function recordTodayVisit(options?: {
   isAnonymous?: boolean;
 }): Promise<void> {
   const today = getTodayKey();
-  const deviceVisitorId = await getOrCreateDeviceVisitorId();
   const trimmedUserId = options?.userId?.trim();
-  const isAnonymous = Boolean(options?.isAnonymous || !trimmedUserId);
-  const visitorKey = trimmedUserId && !isAnonymous ? `user:${trimmedUserId}` : deviceVisitorId;
+  const isGuest = Boolean(options?.isAnonymous || !trimmedUserId);
+  const visitorKey = isGuest ? await getOrCreateGuestKey() : `user:${trimmedUserId}`;
 
   await recordLocalOncePerDay(today, visitorKey);
 
@@ -102,7 +101,7 @@ export async function recordTodayVisit(options?: {
       {
         visited_date: today,
         visitor_key: visitorKey,
-        is_anonymous: isAnonymous,
+        is_anonymous: isGuest,
       },
       { onConflict: 'visited_date,visitor_key', ignoreDuplicates: true },
     );
