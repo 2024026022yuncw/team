@@ -1,6 +1,6 @@
 import { getSeasonTheme } from '@/lib/season';
 
-const season = getSeasonTheme('autumn');
+const season = getSeasonTheme('auto');
 
 export const colors = {
   primary: season.accent,
@@ -13,7 +13,9 @@ export const colors = {
   card: season.paper,
   danger: season.stamp,
   success: season.accent,
-  warning: '#B87D3B',
+  warning: '#B87D3B',git add src/lib/theme.ts
+git commit -m "Test autumn season theme"
+git push
   sunday: season.stamp,
   saturday: season.saturday,
 };
