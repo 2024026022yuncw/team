@@ -5,6 +5,11 @@ const GUEST_ID_KEY = 'team_meetup_guest_id_v1';
 
 type VisitMap = Record<string, string[]>;
 
+export type VisitSummaryStats = {
+  totalVisitLogs: number;
+  totalUniqueVisitors: number;
+};
+
 const memoryStorage: Record<string, string> = {};
 
 function getStorage() {
@@ -66,7 +71,7 @@ async function readLocalVisitMap(): Promise<VisitMap> {
     const result: VisitMap = {};
     for (const [dateKey, ids] of Object.entries(parsed)) {
       if (typeof dateKey === 'string' && Array.isArray(ids)) {
-        result[dateKey] = ids.filter((id): id is string => typeof id is 'string');
+        result[dateKey] = ids.filter((id): id is string => typeof id === 'string');
       }
     }
     return result;
@@ -144,4 +149,33 @@ export async function getRecentVisits(days = 7): Promise<{ date: string; count: 
     items.push({ date, count: (localMap[date] ?? []).length });
   }
   return items;
+}
+
+export async function getVisitSummaryStats(): Promise<VisitSummaryStats> {
+  const { data, error } = await supabase.rpc('get_visit_summary_stats');
+
+  if (!error && Array.isArray(data) && data.length > 0) {
+    const row = data[0] as {
+      total_visit_logs?: number | string;
+      total_unique_visitors?: number | string;
+    };
+    const logs = Number(row.total_visit_logs ?? 0);
+    const visitors = Number(row.total_unique_visitors ?? 0);
+    return {
+      totalVisitLogs: Number.isFinite(logs) ? Math.max(0, Math.floor(logs)) : 0,
+      totalUniqueVisitors: Number.isFinite(visitors) ? Math.max(0, Math.floor(visitors)) : 0,
+    };
+  }
+
+  const localMap = await readLocalVisitMap();
+  let totalVisitLogs = 0;
+  const uniqueSet = new Set<string>();
+  for (const keys of Object.values(localMap)) {
+    totalVisitLogs += keys.length;
+    for (const k of keys) uniqueSet.add(k);
+  }
+  return {
+    totalVisitLogs,
+    totalUniqueVisitors: uniqueSet.size,
+  };
 }

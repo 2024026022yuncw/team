@@ -15,7 +15,7 @@ import { getSeasonTheme } from '@/lib/season';
 import { errorMessage } from '@/lib/supabase';
 import { colors } from '@/lib/theme';
 import type { Team, TeamInvite } from '@/lib/types';
-import { getRecentVisits, getTodayKey } from '@/lib/visits';
+import { getRecentVisits, getTodayKey, getVisitSummaryStats, type VisitSummaryStats } from '@/lib/visits';
 
 const season = getSeasonTheme('auto');
 
@@ -30,11 +30,16 @@ export default function TeamsScreen() {
   const { data: teams, loading, reload } = useAsync<Team[]>(listMyTeamsWithPrefs, [], []);
   const { data: invites, setData: setInvites, reload: reloadInvites } = useAsync<TeamInvite[]>(listMyTeamInvites, [], []);
   const [recentVisits, setRecentVisits] = useState<DailyVisitItem[]>([]);
+  const [summaryStats, setSummaryStats] = useState<VisitSummaryStats>({
+    totalVisitLogs: 0,
+    totalUniqueVisitors: 0,
+  });
   useRealtime(`my-invites-${userId}`, [{ table: 'team_invites', filter: `invitee=eq.${userId}` }], reloadInvites);
 
   const loadVisits = useCallback(async () => {
-    const list = await getRecentVisits(7);
+    const [list, stats] = await Promise.all([getRecentVisits(7), getVisitSummaryStats()]);
     setRecentVisits(list);
+    setSummaryStats(stats);
   }, []);
 
   useEffect(() => {
@@ -136,16 +141,52 @@ export default function TeamsScreen() {
               />
             </View>
 
-            {/* 일별 방문 통계 카드 */}
+            {/* 일별 및 누적 방문 통계 카드 */}
             <Card style={{ marginTop: 16 }}>
               <View style={[styles.row, { justifyContent: 'space-between', alignItems: 'baseline' }]}>
-                <Text style={{ fontWeight: '700', color: colors.text, fontSize: 15 }}>📊 일별 방문 통계</Text>
+                <Text style={{ fontWeight: '700', color: colors.text, fontSize: 15 }}>📊 방문 통계</Text>
                 <Text style={styles.muted}>최근 7일 합계 {weekTotal}회</Text>
               </View>
               <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8, marginTop: 8 }}>
                 <Text style={{ fontSize: 24, fontWeight: '800', color: colors.primary }}>오늘 {todayCount}회</Text>
-                <Text style={styles.muted}>게스트·회원 일 1회 누적 기록</Text>
+                <Text style={styles.muted}>회원·게스트 주체별 일 1회 기록</Text>
               </View>
+
+              <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
+                <View
+                  style={{
+                    flex: 1,
+                    backgroundColor: colors.primarySoft,
+                    borderColor: colors.border,
+                    borderWidth: 1,
+                    borderRadius: 10,
+                    paddingVertical: 8,
+                    paddingHorizontal: 10,
+                  }}
+                >
+                  <Text style={{ fontSize: 11, color: colors.textSub }}>누적 방문 기록</Text>
+                  <Text style={{ fontSize: 16, fontWeight: '800', color: colors.text, marginTop: 2 }}>
+                    {summaryStats.totalVisitLogs}회
+                  </Text>
+                </View>
+                <View
+                  style={{
+                    flex: 1,
+                    backgroundColor: colors.primarySoft,
+                    borderColor: colors.border,
+                    borderWidth: 1,
+                    borderRadius: 10,
+                    paddingVertical: 8,
+                    paddingHorizontal: 10,
+                  }}
+                >
+                  <Text style={{ fontSize: 11, color: colors.textSub }}>누적 사용자 기록</Text>
+                  <Text style={{ fontSize: 16, fontWeight: '800', color: colors.text, marginTop: 2 }}>
+                    {summaryStats.totalUniqueVisitors}명
+                  </Text>
+                </View>
+              </View>
+
               <View
                 style={{
                   flexDirection: 'row',
