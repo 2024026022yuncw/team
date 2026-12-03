@@ -10,9 +10,12 @@ import { acceptTeamInvite, declineTeamInvite, listMyTeamInvites, listMyTeamsWith
 import { useAuth, useUserId } from '@/lib/auth';
 import { useAsync, useRealtime } from '@/lib/hooks';
 import { useNotifications } from '@/lib/notifications';
+import { getSeasonTheme } from '@/lib/season';
 import { errorMessage } from '@/lib/supabase';
 import { colors } from '@/lib/theme';
 import type { Team, TeamInvite } from '@/lib/types';
+
+const season = getSeasonTheme('auto');
 
 export default function TeamsScreen() {
   const router = useRouter();
@@ -69,10 +72,22 @@ export default function TeamsScreen() {
             </Text>
             <Text style={[styles.sub, { marginTop: 4 }]}>참여 중인 팀을 선택하세요.</Text>
             {session?.user.is_anonymous ? (
-              <Pressable onPress={() => router.push('/profile')} style={{ marginTop: 10, backgroundColor: '#FEF3C7', borderRadius: 10, padding: 10 }}>
-                <Text style={{ color: '#92400E', fontSize: 13, lineHeight: 19 }}>
+              <Pressable
+                onPress={() => router.push('/profile')}
+                style={{
+                  marginTop: 10,
+                  backgroundColor: colors.primarySoft,
+                  borderColor: colors.border,
+                  borderWidth: 1,
+                  borderRadius: 10,
+                  padding: 10,
+                }}
+              >
+                <Text style={{ color: colors.text, fontSize: 13, lineHeight: 19 }}>
                   👀 게스트로 둘러보는 중이에요. 이 기기에서만 유지돼요.{' '}
-                  <Text style={{ fontWeight: '700', textDecorationLine: 'underline' }}>이메일 등록하고 계속 쓰기 →</Text>
+                  <Text style={{ color: colors.primary, fontWeight: '700', textDecorationLine: 'underline' }}>
+                    이메일 등록하고 계속 쓰기 →
+                  </Text>
                 </Text>
               </Pressable>
             ) : null}
@@ -117,14 +132,23 @@ export default function TeamsScreen() {
               style={{ marginTop: 16, backgroundColor: colors.primary, borderColor: colors.primary, paddingVertical: 18 }}
             >
               <View style={[styles.row, { gap: 12 }]}>
-                <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: 'rgba(255,255,255,0.2)', alignItems: 'center', justifyContent: 'center' }}>
+                <View
+                  style={{
+                    width: 48,
+                    height: 48,
+                    borderRadius: 24,
+                    backgroundColor: season.paperDeep,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
                   <Text style={{ fontSize: 28 }}>🤖</Text>
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={{ fontWeight: '800', color: '#fff', fontSize: 17 }}>AI 비서에게 물어보세요</Text>
-                  <Text style={{ color: 'rgba(255,255,255,0.85)', marginTop: 2 }}>내 일정·할 일·공지를 보고 바로 답해줘요</Text>
+                  <Text style={{ fontWeight: '800', color: season.inkLight, fontSize: 17 }}>AI 비서에게 물어보세요</Text>
+                  <Text style={{ color: season.paperDeep, marginTop: 2 }}>내 일정·할 일·공지를 보고 바로 답해줘요</Text>
                 </View>
-                <Ionicons name="chevron-forward" size={20} color="#fff" />
+                <Ionicons name="chevron-forward" size={20} color={season.inkLight} />
               </View>
               {/* 누르면 바로 질문 */}
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 12 }}>
@@ -133,13 +157,13 @@ export default function TeamsScreen() {
                     key={q}
                     onPress={() => router.push({ pathname: '/assistant', params: { q } })}
                     style={({ pressed }) => ({
-                      backgroundColor: pressed ? 'rgba(255,255,255,0.35)' : 'rgba(255,255,255,0.2)',
+                      backgroundColor: pressed ? season.paper : season.paperDeep,
                       borderRadius: 999,
                       paddingHorizontal: 12,
                       paddingVertical: 6,
                     })}
                   >
-                    <Text style={{ color: '#fff', fontSize: 13, fontWeight: '600' }}>💬 {q}</Text>
+                    <Text style={{ color: colors.ink, fontSize: 13, fontWeight: '600' }}>💬 {q}</Text>
                   </Pressable>
                 ))}
               </View>
