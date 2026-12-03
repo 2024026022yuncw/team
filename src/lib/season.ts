@@ -112,6 +112,3 @@ export function getSeasonTheme(setting: SeasonSetting = 'auto', date: Date = new
   const activeSeason = setting === 'auto' ? getCurrentSeason(date) : setting;
   return PALETTES[activeSeason];
 }
-git add src/lib/season.ts
-git commit -m "Sharpen seasonal background and surface contrast"
-git push
