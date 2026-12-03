@@ -1,6 +1,9 @@
-const STORAGE_KEY = 'team_meetup_daily_visits_v1';
+import { supabase } from '@/lib/supabase';
 
-type VisitMap = Record<string, number>;
+const STORAGE_KEY = 'team_meetup_unique_visits_v1';
+const VISITOR_ID_KEY = 'team_meetup_visitor_id_v1';
+
+type VisitMap = Record<string, string[]>;
 
 const memoryStorage: Record<string, string> = {};
 
@@ -44,7 +47,16 @@ export function getTodayKey(offsetDays = 0): string {
   return `${year}-${month}-${day}`;
 }
 
-async function readVisitMap(): Promise<VisitMap> {
+async function getOrCreateLocalVisitorId(): Promise<string> {
+  const storage = getStorage();
+  const existing = await storage.getItem(VISITOR_ID_KEY);
+  if (existing && existing.trim().length > 0) return existing;
+  const generated = `anon-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+  await storage.setItem(VISITOR_ID_KEY, generated);
+  return generated;
+}
+
+async function readLocalVisitMap(): Promise<VisitMap> {
   const storage = getStorage();
   const raw = await storage.getItem(STORAGE_KEY);
   if (!raw) return {};
@@ -52,9 +64,9 @@ async function readVisitMap(): Promise<VisitMap> {
     const parsed = JSON.parse(raw) as unknown;
     if (!parsed || typeof parsed !== 'object') return {};
     const result: VisitMap = {};
-    for (const [k, v] of Object.entries(parsed)) {
-      if (typeof k === 'string' && typeof v === 'number' && Number.isFinite(v) && v >= 0) {
-        result[k] = Math.floor(v);
+    for (const [dateKey, ids] of Object.entries(parsed)) {
+      if (typeof dateKey === 'string' && Array.isArray(ids)) {
+        result[dateKey] = ids.filter((id): id is string => typeof id === 'string');
       }
     }
     return result;
@@ -63,23 +75,72 @@ async function readVisitMap(): Promise<VisitMap> {
   }
 }
 
-export async function recordTodayVisit(): Promise<number> {
+async function recordLocalFallback(today: string, visitorKey: string): Promise<void> {
   const storage = getStorage();
-  const map = await readVisitMap();
-  const today = getTodayKey();
-  const nextCount = (map[today] ?? 0) + 1;
-  map[today] = nextCount;
+  const map = await readLocalVisitMap();
+  const set = new Set(map[today] ?? []);
+  set.add(visitorKey);
+  map[today] = Array.from(set);
   await storage.setItem(STORAGE_KEY, JSON.stringify(map));
-  return nextCount;
+}
+
+export async function recordTodayVisit(options?: {
+  userId?: string | null;
+  isAnonymous?: boolean;
+}): Promise<void> {
+  const today = getTodayKey();
+  const localVisitorId = await getOrCreateLocalVisitorId();
+  const visitorKey = options?.userId ? `user:${options.userId}` : localVisitorId;
+  const isAnonymous = Boolean(options?.isAnonymous || !options?.userId);
+
+  await recordLocalFallback(today, visitorKey);
+
+  const { error } = await supabase
+    .from('daily_visit_logs')
+    .upsert(
+      {
+        visited_date: today,
+        visitor_key: visitorKey,
+        is_anonymous: isAnonymous,
+      },
+      { onConflict: 'visited_date,visitor_key', ignoreDuplicates: true },
+    );
+
+  if (error) {
+    throw error;
+  }
 }
 
 export async function getRecentVisits(days = 7): Promise<{ date: string; count: number }[]> {
-  const map = await readVisitMap();
   const safeDays = Math.max(1, Math.min(30, days));
+
+  const { data, error } = await supabase.rpc('get_recent_unique_visits', {
+    days_count: safeDays,
+  });
+
+  if (!error && Array.isArray(data)) {
+    const map = new Map<string, number>();
+    for (const row of data as { visited_date?: string; unique_count?: number | string }[]) {
+      if (typeof row.visited_date === 'string') {
+        const key = row.visited_date.slice(0, 10);
+        const num = Number(row.unique_count ?? 0);
+        map.set(key, Number.isFinite(num) ? Math.max(0, Math.floor(num)) : 0);
+      }
+    }
+
+    const items: { date: string; count: number }[] = [];
+    for (let i = safeDays - 1; i >= 0; i -= 1) {
+      const date = getTodayKey(-i);
+      items.push({ date, count: map.get(date) ?? 0 });
+    }
+    return items;
+  }
+
+  const localMap = await readLocalVisitMap();
   const items: { date: string; count: number }[] = [];
   for (let i = safeDays - 1; i >= 0; i -= 1) {
     const date = getTodayKey(-i);
-    items.push({ date, count: map[date] ?? 0 });
+    items.push({ date, count: (localMap[date] ?? []).length });
   }
   return items;
 }
