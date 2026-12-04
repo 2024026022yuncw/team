@@ -1,12 +1,38 @@
-
 import { Ionicons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
 import { useEffect, useRef } from 'react';
-import { Platform } from 'react-native';
+import { Platform, Text } from 'react-native';
 
 import { useAuth } from '@/lib/auth';
 import { colors } from '@/lib/theme';
 import { recordTodayVisit } from '@/lib/visits';
+
+function TabLabel({ label, color }: { label: string; color: string }) {
+  return (
+    <Text
+      numberOfLines={1}
+      allowFontScaling={false}
+      maxFontSizeMultiplier={1}
+      style={{
+        color,
+        fontSize: 10.5,
+        lineHeight: 14,
+        fontWeight: '600',
+        marginTop: 2,
+        textAlign: 'center',
+        includeFontPadding: false,
+        ...(Platform.OS === 'web'
+          ? ({
+              whiteSpace: 'nowrap',
+              overflow: 'visible',
+            } as const)
+          : {}),
+      }}
+    >
+      {label}
+    </Text>
+  );
+}
 
 export default function TabsLayout() {
   const { session, loading } = useAuth();
@@ -35,18 +61,14 @@ export default function TabsLayout() {
           backgroundColor: colors.card,
           borderTopColor: colors.border,
           borderTopWidth: 1,
-          height: Platform.OS === 'web' ? 64 : 72,
+          height: Platform.OS === 'web' ? 66 : 74,
           paddingBottom: Platform.OS === 'web' ? 8 : 12,
           paddingTop: 6,
+          ...(Platform.OS === 'web' ? ({ overflow: 'visible' } as const) : {}),
         },
         tabBarItemStyle: {
-          paddingHorizontal: 2,
-        },
-        tabBarLabelStyle: {
-          fontSize: 10.5,
-          lineHeight: 13,
-          fontWeight: '600',
-          marginTop: 2,
+          paddingHorizontal: 0,
+          overflow: 'visible',
         },
       }}
     >
@@ -54,8 +76,9 @@ export default function TabsLayout() {
         name="index"
         options={{
           title: '내 팀',
+          tabBarLabel: ({ color }) => <TabLabel label="내 팀" color={color} />,
           tabBarIcon: ({ color, focused }) => (
-            <Ionicons name={focused ? 'people' : 'people-outline'} size={21} color={color} />
+            <Ionicons name={focused ? 'people' : 'people-outline'} size={20} color={color} />
           ),
         }}
       />
@@ -63,8 +86,9 @@ export default function TabsLayout() {
         name="timetable"
         options={{
           title: '시간표',
+          tabBarLabel: ({ color }) => <TabLabel label="시간표" color={color} />,
           tabBarIcon: ({ color, focused }) => (
-            <Ionicons name={focused ? 'calendar' : 'calendar-outline'} size={21} color={color} />
+            <Ionicons name={focused ? 'calendar' : 'calendar-outline'} size={20} color={color} />
           ),
         }}
       />
@@ -72,8 +96,9 @@ export default function TabsLayout() {
         name="diary"
         options={{
           title: '다이어리',
+          tabBarLabel: ({ color }) => <TabLabel label="다이어리" color={color} />,
           tabBarIcon: ({ color, focused }) => (
-            <Ionicons name={focused ? 'book' : 'book-outline'} size={21} color={color} />
+            <Ionicons name={focused ? 'book' : 'book-outline'} size={20} color={color} />
           ),
         }}
       />
@@ -81,8 +106,9 @@ export default function TabsLayout() {
         name="friends"
         options={{
           title: '친구',
+          tabBarLabel: ({ color }) => <TabLabel label="친구" color={color} />,
           tabBarIcon: ({ color, focused }) => (
-            <Ionicons name={focused ? 'heart' : 'heart-outline'} size={21} color={color} />
+            <Ionicons name={focused ? 'heart' : 'heart-outline'} size={20} color={color} />
           ),
         }}
       />
@@ -90,8 +116,9 @@ export default function TabsLayout() {
         name="profile"
         options={{
           title: '내 정보',
+          tabBarLabel: ({ color }) => <TabLabel label="내 정보" color={color} />,
           tabBarIcon: ({ color, focused }) => (
-            <Ionicons name={focused ? 'person' : 'person-outline'} size={21} color={color} />
+            <Ionicons name={focused ? 'person' : 'person-outline'} size={20} color={color} />
           ),
         }}
       />
