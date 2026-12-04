@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, Text, View, type TextInputInstance } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -10,23 +10,115 @@ import { Button, Field, Input, Segmented, styles } from '@/components/ui';
 import { finishAddingAccount } from '@/lib/accounts';
 import { Alert } from '@/lib/alert';
 import { useAuth } from '@/lib/auth';
+import { getSeasonTheme } from '@/lib/season';
 import { errorMessage, supabase } from '@/lib/supabase';
 import { colors } from '@/lib/theme';
 
-const diary = {
-  backdrop: '#EFE7D8',
-  paper: '#FAF5EA',
-  paperSoft: '#F2E8D5',
-  line: '#E4D8C2',
-  border: '#CBB89A',
-  ink: '#2B2219',
-  inkSub: '#6B5E50',
-  highlight: '#FCE99F',
+type SeasonKey = 'spring' | 'summer' | 'autumn' | 'winter';
+
+type LoginSeasonPalette = {
+  tag: string;
+  backdrop: string;
+  paper: string;
+  paperSoft: string;
+  line: string;
+  border: string;
+  ink: string;
+  inkSub: string;
+  accent: string;
+  accentSoft: string;
+  highlight: string;
 };
+
+const LOGIN_SEASON_PALETTES: Record<SeasonKey, LoginSeasonPalette> = {
+  spring: {
+    tag: 'SPRING DIARY',
+    backdrop: '#EEF2E8',
+    paper: '#FCF9F2',
+    paperSoft: '#F3EFE4',
+    line: '#E3DEC9',
+    border: '#C8D3BA',
+    ink: '#262B22',
+    inkSub: '#5D6656',
+    accent: '#C45B76',
+    accentSoft: '#FCECEF',
+    highlight: '#F8DF8B',
+  },
+  summer: {
+    tag: 'SUMMER DIARY',
+    backdrop: '#E6EFF2',
+    paper: '#F9FCFD',
+    paperSoft: '#ECF4F7',
+    line: '#D4E4EA',
+    border: '#B3CED8',
+    ink: '#1E2C33',
+    inkSub: '#4F6670',
+    accent: '#1F7A8C',
+    accentSoft: '#E3F3F6',
+    highlight: '#B8EFE4',
+  },
+  autumn: {
+    tag: 'AUTUMN DIARY',
+    backdrop: '#EFE7D8',
+    paper: '#FAF5EA',
+    paperSoft: '#F2E8D5',
+    line: '#E4D8C2',
+    border: '#CBB89A',
+    ink: '#2B2219',
+    inkSub: '#6B5E50',
+    accent: colors.primary || '#8E2430',
+    accentSoft: '#F8E6E9',
+    highlight: '#FCE99F',
+  },
+  winter: {
+    tag: 'WINTER DIARY',
+    backdrop: '#E7EBF0',
+    paper: '#F9FAFC',
+    paperSoft: '#EEF2F6',
+    line: '#D8DFE8',
+    border: '#B9C4D2',
+    ink: '#1F2630',
+    inkSub: '#526071',
+    accent: '#8E2430',
+    accentSoft: '#F9E8EA',
+    highlight: '#DCE8F7',
+  },
+};
+
+function resolveSeasonKey(seasonObj: unknown): SeasonKey {
+  const raw =
+    typeof seasonObj === 'string'
+      ? seasonObj
+      : typeof seasonObj === 'object' && seasonObj !== null
+        ? String(
+            (seasonObj as { season?: string; key?: string; name?: string; id?: string }).season ??
+              (seasonObj as { key?: string }).key ??
+              (seasonObj as { name?: string }).name ??
+              (seasonObj as { id?: string }).id ??
+              '',
+          )
+        : '';
+
+  const lower = raw.toLowerCase();
+  if (lower.includes('spring') || raw.includes('봄')) return 'spring';
+  if (lower.includes('summer') || raw.includes('여름')) return 'summer';
+  if (lower.includes('autumn') || lower.includes('fall') || raw.includes('가을')) return 'autumn';
+  if (lower.includes('winter') || raw.includes('겨울')) return 'winter';
+
+  const month = new Date().getMonth() + 1;
+  if (month >= 3 && month <= 5) return 'spring';
+  if (month >= 6 && month <= 8) return 'summer';
+  if (month >= 9 && month <= 11) return 'autumn';
+  return 'winter';
+}
+
+const season = getSeasonTheme('auto');
 
 export default function LoginScreen() {
   const router = useRouter();
   const { session } = useAuth();
+  const diary = useMemo(() => LOGIN_SEASON_PALETTES[resolveSeasonKey(season)], []);
+
   const [mode, setMode] = useState<'login' | 'signup'>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -154,9 +246,9 @@ export default function LoginScreen() {
                 paddingVertical: 5,
               }}
             >
-              <Ionicons name="bookmark" size={13} color={colors.primary} />
+              <Ionicons name="bookmark" size={13} color={diary.accent} />
               <Text style={{ fontSize: 10, fontWeight: '800', letterSpacing: 0.6, color: diary.inkSub }}>
-                TEAM DIARY
+                {diary.tag}
               </Text>
             </View>
 
@@ -167,7 +259,7 @@ export default function LoginScreen() {
                     width: 72,
                     height: 72,
                     borderRadius: 20,
-                    backgroundColor: colors.primary,
+                    backgroundColor: diary.accent,
                     alignItems: 'center',
                     justifyContent: 'center',
                     marginBottom: 14,
@@ -201,7 +293,7 @@ export default function LoginScreen() {
                     {
                       justifyContent: 'space-between',
                       marginBottom: 12,
-                      backgroundColor: diary.paperSoft,
+                      backgroundColor: diary.accentSoft,
                       borderColor: diary.line,
                       borderWidth: 1,
                       borderRadius: 12,
@@ -209,7 +301,7 @@ export default function LoginScreen() {
                     },
                   ]}
                 >
-                  <Text style={{ color: colors.primary, fontWeight: '600', flex: 1 }}>
+                  <Text style={{ color: diary.accent, fontWeight: '600', flex: 1 }}>
                     다른 계정 추가 중 · 지금 계정은 저장돼 있어요
                   </Text>
                   <Button
@@ -270,7 +362,12 @@ export default function LoginScreen() {
                 />
               </Field>
 
-              <Button title={mode === 'login' ? '로그인' : '가입하기'} onPress={submit} loading={busy} />
+              <Button
+                title={mode === 'login' ? '로그인' : '가입하기'}
+                onPress={submit}
+                loading={busy}
+                style={{ backgroundColor: diary.accent, borderColor: diary.accent }}
+              />
 
               <View style={[styles.row, { marginVertical: 20, gap: 8 }]}>
                 <View style={{ flex: 1, height: 1, backgroundColor: diary.line }} />
@@ -282,6 +379,7 @@ export default function LoginScreen() {
                 variant="secondary"
                 onPress={startGuest}
                 loading={guestBusy}
+                style={{ backgroundColor: diary.paperSoft, borderColor: diary.border }}
               />
               <Text style={[styles.muted, { color: diary.inkSub, textAlign: 'center', marginTop: 10, lineHeight: 18 }]}>
                 게스트 계정은 이 기기·브라우저에서 계속 유지돼요.{'\n'}나중에 내 정보에서 이메일을 등록하면 그대로 정식 계정이 돼요.
