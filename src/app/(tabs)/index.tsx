@@ -97,9 +97,52 @@ export default function TeamsScreen() {
         refreshControl={<RefreshControl refreshing={false} onRefresh={handleRefresh} />}
         ListHeaderComponent={
           <View style={{ marginBottom: 16 }}>
-            <Text style={{ fontSize: 22, fontWeight: '800', color: colors.text }}>
-              안녕하세요, {profile?.display_name || '팀원'}님 👋
-            </Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+              <Text style={{ flex: 1, fontSize: 22, fontWeight: '800', color: colors.text }}>
+                안녕하세요, {profile?.display_name || '팀원'}님 👋
+              </Text>
+              <Pressable
+                onPress={() => router.push('/notifications')}
+                hitSlop={8}
+                accessibilityLabel="알림함 열기"
+                style={({ pressed }) => ({
+                  width: 40,
+                  height: 40,
+                  borderRadius: 20,
+                  backgroundColor: pressed ? colors.primarySoft : colors.card,
+                  borderWidth: 1,
+                  borderColor: colors.border,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                })}
+              >
+                <Ionicons
+                  name={unread > 0 ? 'notifications' : 'notifications-outline'}
+                  size={20}
+                  color={unread > 0 ? colors.primary : colors.text}
+                />
+                {unread > 0 ? (
+                  <View
+                    style={{
+                      position: 'absolute',
+                      top: -3,
+                      right: -3,
+                      minWidth: 18,
+                      height: 18,
+                      borderRadius: 9,
+                      paddingHorizontal: 4,
+                      backgroundColor: colors.primary,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    <Text style={{ color: '#fff', fontSize: 10, fontWeight: '800', lineHeight: 12 }}>
+                      {unread > 99 ? '99+' : unread}
+                    </Text>
+                  </View>
+                ) : null}
+              </Pressable>
+            </View>
             <Text style={[styles.sub, { marginTop: 4 }]}>참여 중인 팀을 선택하세요.</Text>
             {session?.user.is_anonymous ? (
               <Pressable
