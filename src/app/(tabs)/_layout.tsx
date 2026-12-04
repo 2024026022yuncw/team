@@ -4,6 +4,13 @@ import { useEffect, useRef } from 'react';
 import { Platform, Text } from 'react-native';
 
 import { useAuth } from '@/lib/auth';
+import {
+  findDuePersonalEvents,
+  pushPersonalEventNotification,
+  requestBrowserNotificationPermission,
+  showBrowserAlarm,
+} from '@/lib/personalReminder';
+import { loadWeek } from '@/lib/schedule';
 import { colors } from '@/lib/theme';
 import { recordTodayVisit } from '@/lib/visits';
 
@@ -37,6 +44,7 @@ function TabLabel({ label, color }: { label: string; color: string }) {
 export default function TabsLayout() {
   const { session, loading } = useAuth();
   const recordedSessionId = useRef<string | null>(null);
+  const userId = session?.user.id ?? '';
 
   useEffect(() => {
     if (loading || !session) return;
@@ -50,6 +58,45 @@ export default function TabsLayout() {
       console.error('[AuthGate recordTodayVisit failed]', err);
     });
   }, [session, loading]);
+
+  useEffect(() => {
+    if (!userId) return;
+    let cancelled = false;
+
+    requestBrowserNotificationPermission();
+
+    const checkAlarms = async () => {
+      try {
+        const today = new Date();
+        const { personal } = await loadWeek([userId], today);
+        if (cancelled) return;
+
+        const dueList = findDuePersonalEvents(personal, today, 10);
+        for (const item of dueList) {
+          const title = `⏰ 개인 일정 (${item.timeText})`;
+          const body = `${item.event.title} 일정이 곧 시작됩니다.`;
+
+          showBrowserAlarm(title, body);
+          await pushPersonalEventNotification({
+            userId,
+            title,
+            body,
+            link: '/timetable',
+          });
+        }
+      } catch (err) {
+        console.error('[personalReminder check failed]', err);
+      }
+    };
+
+    checkAlarms();
+    const timer = setInterval(checkAlarms, 30_000);
+
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+  }, [userId]);
 
   return (
     <Tabs
