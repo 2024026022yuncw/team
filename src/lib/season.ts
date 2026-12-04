@@ -106,6 +106,7 @@ const PALETTES: Record<SeasonKey, SeasonPalette> = {
     freeSlot: 'rgba(163, 29, 59, 0.16)',
     entryColors: ['#A31D3B', '#285A8C', '#4D5C94', '#B56B2A', '#6D4C94', '#366096', '#C23856', '#3A6B82'],
   },
+};
 
 export function getSeasonTheme(setting: SeasonSetting = 'auto', date: Date = new Date()): SeasonPalette {
   const activeSeason = setting === 'auto' ? getCurrentSeason(date) : setting;
