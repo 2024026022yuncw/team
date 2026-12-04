@@ -1,3 +1,4 @@
+
 import { Ionicons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
 import { useEffect, useRef } from 'react';
@@ -31,16 +32,21 @@ export default function TabsLayout() {
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.textSub,
         tabBarStyle: {
-          backgroundColor: colors.surface,
+          backgroundColor: colors.card,
           borderTopColor: colors.border,
           borderTopWidth: 1,
-          height: Platform.OS === 'web' ? 62 : 70,
+          height: Platform.OS === 'web' ? 64 : 72,
           paddingBottom: Platform.OS === 'web' ? 8 : 12,
           paddingTop: 6,
         },
+        tabBarItemStyle: {
+          paddingHorizontal: 2,
+        },
         tabBarLabelStyle: {
-          fontSize: 11,
+          fontSize: 10.5,
+          lineHeight: 13,
           fontWeight: '600',
+          marginTop: 2,
         },
       }}
     >
@@ -49,7 +55,7 @@ export default function TabsLayout() {
         options={{
           title: '내 팀',
           tabBarIcon: ({ color, focused }) => (
-            <Ionicons name={focused ? 'people' : 'people-outline'} size={22} color={color} />
+            <Ionicons name={focused ? 'people' : 'people-outline'} size={21} color={color} />
           ),
         }}
       />
@@ -58,7 +64,7 @@ export default function TabsLayout() {
         options={{
           title: '시간표',
           tabBarIcon: ({ color, focused }) => (
-            <Ionicons name={focused ? 'calendar' : 'calendar-outline'} size={22} color={color} />
+            <Ionicons name={focused ? 'calendar' : 'calendar-outline'} size={21} color={color} />
           ),
         }}
       />
@@ -67,7 +73,7 @@ export default function TabsLayout() {
         options={{
           title: '다이어리',
           tabBarIcon: ({ color, focused }) => (
-            <Ionicons name={focused ? 'book' : 'book-outline'} size={22} color={color} />
+            <Ionicons name={focused ? 'book' : 'book-outline'} size={21} color={color} />
           ),
         }}
       />
@@ -76,7 +82,7 @@ export default function TabsLayout() {
         options={{
           title: '친구',
           tabBarIcon: ({ color, focused }) => (
-            <Ionicons name={focused ? 'heart' : 'heart-outline'} size={22} color={color} />
+            <Ionicons name={focused ? 'heart' : 'heart-outline'} size={21} color={color} />
           ),
         }}
       />
@@ -85,11 +91,10 @@ export default function TabsLayout() {
         options={{
           title: '내 정보',
           tabBarIcon: ({ color, focused }) => (
-            <Ionicons name={focused ? 'person' : 'person-outline'} size={22} color={color} />
+            <Ionicons name={focused ? 'person' : 'person-outline'} size={21} color={color} />
           ),
         }}
       />
     </Tabs>
   );
 }
-
