@@ -10,8 +10,15 @@ import { Button, Field, Input, Segmented, styles } from '@/components/ui';
 import { finishAddingAccount } from '@/lib/accounts';
 import { Alert } from '@/lib/alert';
 import { useAuth } from '@/lib/auth';
-import { getSeasonTheme } from '@/lib/season';
+import { getSeasonTheme, type SeasonKey } from '@/lib/season';
 import { errorMessage, supabase } from '@/lib/supabase';
+
+const DIARY_TAG: Record<SeasonKey, string> = {
+  spring: 'SPRING DIARY',
+  summer: 'SUMMER DIARY',
+  autumn: 'AUTUMN DIARY',
+  winter: 'WINTER DIARY',
+};
 
 export default function LoginScreen() {
   const router = useRouter();
@@ -146,8 +153,8 @@ export default function LoginScreen() {
               }}
             >
               <Ionicons name="bookmark" size={13} color={diary.accent} />
-              <Text style={{ fontSize: 11, fontWeight: '800', color: diary.inkSub }}>
-                {diary.label} 다이어리
+              <Text style={{ fontSize: 10, fontWeight: '800', letterSpacing: 0.6, color: diary.inkSub }}>
+                {DIARY_TAG[diary.season]}
               </Text>
             </View>
 
