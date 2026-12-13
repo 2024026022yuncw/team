@@ -1,6 +1,6 @@
 import { getSeasonTheme } from '@/lib/season';
 
-const season = getSeasonTheme('auto');
+const season = getSeasonTheme();
 
 export const colors = {
   primary: season.accent,
