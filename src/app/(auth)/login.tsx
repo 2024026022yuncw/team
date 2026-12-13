@@ -117,8 +117,7 @@ const season = getSeasonTheme('auto');
 export default function LoginScreen() {
   const router = useRouter();
   const { session } = useAuth();
-  const diary = useMemo(() => LOGIN_SEASON_PALETTES[resolveSeasonKey(season)], []);
-
+  const diary = LOGIN_SEASON_PALETTES.spring;
   const [mode, setMode] = useState<'login' | 'signup'>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
