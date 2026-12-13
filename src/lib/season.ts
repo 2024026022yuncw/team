@@ -108,7 +108,7 @@ const PALETTES: Record<SeasonKey, SeasonPalette> = {
   },
 };
 
-export function getSeasonTheme(setting: SeasonSetting = 'summer', date: Date = new Date()): SeasonPalette {
+export function getSeasonTheme(setting: SeasonSetting = 'autumn', date: Date = new Date()): SeasonPalette {
   const activeSeason = setting === 'auto' ? getCurrentSeason(date) : setting;
   return PALETTES[activeSeason];
 }
