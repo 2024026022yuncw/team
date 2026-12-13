@@ -117,7 +117,7 @@ const season = getSeasonTheme('auto');
 export default function LoginScreen() {
   const router = useRouter();
   const { session } = useAuth();
-  const diary = LOGIN_SEASON_PALETTES.summer;
+  const diary = LOGIN_SEASON_PALETTES.autumn;
   const [mode, setMode] = useState<'login' | 'signup'>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
