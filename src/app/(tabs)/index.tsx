@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback } from 'react';
 import { FlatList, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 
 import { TeamIcon } from '@/components/CoursePicker';
@@ -14,9 +14,6 @@ import { useNotifications } from '@/lib/notifications';
 import { errorMessage } from '@/lib/supabase';
 import { colors } from '@/lib/theme';
 import type { Team, TeamInvite } from '@/lib/types';
-import { getRecentVisits, getTodayKey, getVisitSummaryStats, type VisitSummaryStats } from '@/lib/visits';
-
-type DailyVisitItem = { date: string; count: number };
 
 export default function TeamsScreen() {
   const router = useRouter();
@@ -26,34 +23,13 @@ export default function TeamsScreen() {
   const unreadNotes = notes.filter((n) => !n.read_at);
   const { data: teams, loading, reload } = useAsync<Team[]>(listMyTeamsWithPrefs, [], []);
   const { data: invites, setData: setInvites, reload: reloadInvites } = useAsync<TeamInvite[]>(listMyTeamInvites, [], []);
-  const [recentVisits, setRecentVisits] = useState<DailyVisitItem[]>([]);
-  const [summaryStats, setSummaryStats] = useState<VisitSummaryStats>({
-    totalVisitLogs: 0,
-    totalUniqueVisitors: 0,
-  });
 
   useRealtime(`my-invites-${userId}`, [{ table: 'team_invites', filter: `invitee=eq.${userId}` }], reloadInvites);
-
-  const loadVisits = useCallback(async () => {
-    const [list, stats] = await Promise.all([getRecentVisits(7), getVisitSummaryStats()]);
-    setRecentVisits(list);
-    setSummaryStats(stats);
-  }, []);
-
-  useEffect(() => {
-    loadVisits();
-  }, [loadVisits]);
 
   const handleRefresh = useCallback(() => {
     reload();
     reloadInvites();
-    loadVisits();
-  }, [reload, reloadInvites, loadVisits]);
-
-  const todayKey = getTodayKey();
-  const todayCount = recentVisits.find((v) => v.date === todayKey)?.count ?? 0;
-  const weekTotal = recentVisits.reduce((sum, v) => sum + v.count, 0);
-  const maxCount = Math.max(1, ...recentVisits.map((v) => v.count));
+  }, [reload, reloadInvites]);
 
   async function acceptInvite(inv: TeamInvite) {
     setInvites((prev) => prev.filter((i) => i.id !== inv.id));
@@ -269,89 +245,6 @@ export default function TeamsScreen() {
               </Card>
             ))}
 
-            <Card style={{ marginTop: 14 }}>
-              <View style={[styles.row, { justifyContent: 'space-between', alignItems: 'baseline' }]}>
-                <Text style={{ fontWeight: '800', color: colors.text, fontSize: 15 }}>📊 방문 통계</Text>
-                <Text style={styles.sub}>최근 7일 합계 {weekTotal}회</Text>
-              </View>
-              <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8, marginTop: 8 }}>
-                <Text style={{ fontSize: 24, fontWeight: '800', color: colors.primary }}>오늘 {todayCount}회</Text>
-                <Text style={styles.muted}>회원·게스트 주체별 일 1회 기록</Text>
-              </View>
-
-              <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
-                <View
-                  style={{
-                    flex: 1,
-                    backgroundColor: colors.bg,
-                    borderRadius: 10,
-                    paddingVertical: 8,
-                    paddingHorizontal: 12,
-                  }}
-                >
-                  <Text style={styles.muted}>누적 방문 기록</Text>
-                  <Text style={{ fontSize: 16, fontWeight: '800', color: colors.text, marginTop: 2 }}>
-                    {summaryStats.totalVisitLogs}회
-                  </Text>
-                </View>
-                <View
-                  style={{
-                    flex: 1,
-                    backgroundColor: colors.bg,
-                    borderRadius: 10,
-                    paddingVertical: 8,
-                    paddingHorizontal: 12,
-                  }}
-                >
-                  <Text style={styles.muted}>누적 사용자 기록</Text>
-                  <Text style={{ fontSize: 16, fontWeight: '800', color: colors.text, marginTop: 2 }}>
-                    {summaryStats.totalUniqueVisitors}명
-                  </Text>
-                </View>
-              </View>
-
-              <View
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'flex-end',
-                  justifyContent: 'space-between',
-                  gap: 6,
-                  marginTop: 14,
-                  height: 76,
-                }}
-              >
-                {recentVisits.map((item) => {
-                  const isToday = item.date === todayKey;
-                  const barHeight = Math.max(6, Math.round((item.count / maxCount) * 44));
-                  const shortLabel = item.date.slice(5).replace('-', '/');
-                  return (
-                    <View key={item.date} style={{ flex: 1, alignItems: 'center' }}>
-                      <Text style={{ fontSize: 11, color: colors.textSub, marginBottom: 4 }}>{item.count}</Text>
-                      <View
-                        style={{
-                          width: '100%',
-                          maxWidth: 24,
-                          height: barHeight,
-                          borderRadius: 6,
-                          backgroundColor: isToday ? colors.primary : colors.primarySoft,
-                        }}
-                      />
-                      <Text
-                        style={{
-                          fontSize: 11,
-                          marginTop: 4,
-                          fontWeight: isToday ? '700' : '400',
-                          color: isToday ? colors.text : colors.textMuted,
-                        }}
-                      >
-                        {isToday ? '오늘' : shortLabel}
-                      </Text>
-                    </View>
-                  );
-                })}
-              </View>
-            </Card>
-
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 18 }}>
               <Text style={{ fontSize: 16, fontWeight: '800', color: colors.text }}>참여 중인 팀</Text>
               <Text style={styles.sub}>{teams?.length ?? 0}개</Text>
@@ -373,22 +266,3 @@ export default function TeamsScreen() {
                 <Text style={styles.title} numberOfLines={1}>
                   {item.name}
                 </Text>
-                {item.course_name ? (
-                  <Text style={[styles.sub, { color: colors.primary, fontWeight: '600', marginTop: 2 }]} numberOfLines={1}>
-                    📚 {item.course_name}
-                  </Text>
-                ) : null}
-                {item.description ? (
-                  <Text style={[styles.sub, { marginTop: 2 }]} numberOfLines={1}>
-                    {item.description}
-                  </Text>
-                ) : null}
-              </View>
-              <Ionicons name="chevron-forward" size={20} color={colors.textMuted} />
-            </View>
-          </Card>
-        )}
-      />
-    </View>
-  );
-}
