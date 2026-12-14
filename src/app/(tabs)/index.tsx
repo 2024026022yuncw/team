@@ -266,3 +266,22 @@ export default function TeamsScreen() {
                 <Text style={styles.title} numberOfLines={1}>
                   {item.name}
                 </Text>
+                {item.course_name ? (
+                  <Text style={[styles.sub, { color: colors.primary, fontWeight: '600', marginTop: 2 }]} numberOfLines={1}>
+                    📚 {item.course_name}
+                  </Text>
+                ) : null}
+                {item.description ? (
+                  <Text style={[styles.sub, { marginTop: 2 }]} numberOfLines={1}>
+                    {item.description}
+                  </Text>
+                ) : null}
+              </View>
+              <Ionicons name="chevron-forward" size={20} color={colors.textMuted} />
+            </View>
+          </Card>
+        )}
+      />
+    </View>
+  );
+}
