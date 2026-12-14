@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, Text, View, type TextInputInstance } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -12,6 +12,9 @@ import { Alert } from '@/lib/alert';
 import { useAuth } from '@/lib/auth';
 import { getSeasonTheme, type SeasonKey } from '@/lib/season';
 import { errorMessage, supabase } from '@/lib/supabase';
+import { getRecentVisits, getTodayKey, getVisitSummaryStats, type VisitSummaryStats } from '@/lib/visits';
+
+type DailyVisitItem = { date: string; count: number };
 
 const DIARY_TAG: Record<SeasonKey, string> = {
   spring: 'SPRING DIARY',
@@ -34,6 +37,31 @@ export default function LoginScreen() {
   const passwordRef = useRef<TextInputInstance>(null);
 
   const [guestBusy, setGuestBusy] = useState(false);
+
+  const [recentVisits, setRecentVisits] = useState<DailyVisitItem[]>([]);
+  const [summaryStats, setSummaryStats] = useState<VisitSummaryStats>({
+    totalVisitLogs: 0,
+    totalUniqueVisitors: 0,
+  });
+
+  const loadVisits = useCallback(async () => {
+    try {
+      const [list, stats] = await Promise.all([getRecentVisits(7), getVisitSummaryStats()]);
+      setRecentVisits(list);
+      setSummaryStats(stats);
+    } catch {
+      // 비로그인 상태 조회 실패 시 기본값 유지
+    }
+  }, []);
+
+  useEffect(() => {
+    loadVisits();
+  }, [loadVisits]);
+
+  const todayKey = getTodayKey();
+  const todayCount = recentVisits.find((v) => v.date === todayKey)?.count ?? 0;
+  const weekTotal = recentVisits.reduce((sum, v) => sum + v.count, 0);
+  const maxCount = Math.max(1, ...recentVisits.map((v) => v.count));
 
   /** 다른 계정 추가 중이었다면 끝내고 처음 화면으로 (같은 계정으로 다시 로그인한 경우도 포함) */
   function doneAdding() {
@@ -290,6 +318,104 @@ export default function LoginScreen() {
               <Text style={[styles.muted, { color: diary.inkSub, textAlign: 'center', marginTop: 10, lineHeight: 18 }]}>
                 게스트 계정은 이 기기·브라우저에서 계속 유지돼요.{'\n'}나중에 내 정보에서 이메일을 등록하면 그대로 정식 계정이 돼요.
               </Text>
+
+              {/* 방문 통계 */}
+              <View
+                style={{
+                  marginTop: 22,
+                  paddingTop: 16,
+                  borderTopWidth: 1,
+                  borderTopColor: diary.line,
+                }}
+              >
+                <View style={[styles.row, { justifyContent: 'space-between', alignItems: 'baseline' }]}>
+                  <Text style={{ fontWeight: '800', color: diary.ink, fontSize: 14.5 }}>📊 방문 통계</Text>
+                  <Text style={[styles.sub, { color: diary.inkSub, fontSize: 12.5 }]}>
+                    최근 7일 합계 {weekTotal}회
+                  </Text>
+                </View>
+
+                <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8, marginTop: 6 }}>
+                  <Text style={{ fontSize: 22, fontWeight: '800', color: diary.accent }}>오늘 {todayCount}회</Text>
+                  <Text style={[styles.muted, { color: diary.inkSub, fontSize: 12 }]}>
+                    회원·게스트 주체별 일 1회 기록
+                  </Text>
+                </View>
+
+                <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
+                  <View
+                    style={{
+                      flex: 1,
+                      backgroundColor: diary.bg,
+                      borderRadius: 10,
+                      paddingVertical: 8,
+                      paddingHorizontal: 12,
+                    }}
+                  >
+                    <Text style={[styles.muted, { color: diary.inkSub, fontSize: 12 }]}>누적 방문 기록</Text>
+                    <Text style={{ fontSize: 15.5, fontWeight: '800', color: diary.ink, marginTop: 2 }}>
+                      {summaryStats.totalVisitLogs}회
+                    </Text>
+                  </View>
+                  <View
+                    style={{
+                      flex: 1,
+                      backgroundColor: diary.bg,
+                      borderRadius: 10,
+                      paddingVertical: 8,
+                      paddingHorizontal: 12,
+                    }}
+                  >
+                    <Text style={[styles.muted, { color: diary.inkSub, fontSize: 12 }]}>누적 사용자 기록</Text>
+                    <Text style={{ fontSize: 15.5, fontWeight: '800', color: diary.ink, marginTop: 2 }}>
+                      {summaryStats.totalUniqueVisitors}명
+                    </Text>
+                  </View>
+                </View>
+
+                {recentVisits.length > 0 && (
+                  <View
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'flex-end',
+                      justifyContent: 'space-between',
+                      gap: 6,
+                      marginTop: 14,
+                      height: 74,
+                    }}
+                  >
+                    {recentVisits.map((item) => {
+                      const isToday = item.date === todayKey;
+                      const barHeight = Math.max(6, Math.round((item.count / maxCount) * 42));
+                      const shortLabel = item.date.slice(5).replace('-', '/');
+                      return (
+                        <View key={item.date} style={{ flex: 1, alignItems: 'center' }}>
+                          <Text style={{ fontSize: 11, color: diary.inkSub, marginBottom: 4 }}>{item.count}</Text>
+                          <View
+                            style={{
+                              width: '100%',
+                              maxWidth: 24,
+                              height: barHeight,
+                              borderRadius: 6,
+                              backgroundColor: isToday ? diary.accent : diary.paperDeep,
+                            }}
+                          />
+                          <Text
+                            style={{
+                              fontSize: 11,
+                              marginTop: 4,
+                              fontWeight: isToday ? '700' : '400',
+                              color: isToday ? diary.ink : diary.inkSub,
+                            }}
+                          >
+                            {isToday ? '오늘' : shortLabel}
+                          </Text>
+                        </View>
+                      );
+                    })}
+                  </View>
+                )}
+              </View>
             </View>
           </View>
         </ScrollView>
